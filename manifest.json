@@ -1,0 +1,35 @@
+{
+    "name": "Hana Kiyotaka Study OS",
+    "short_name": "Hana Kiyotaka Study OS",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#0B0B12",
+    "theme_color": "#0B0B12",
+    "description": "Hana Kiyotaka Study OS — a premium study system for targets, focus and insight.",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}
