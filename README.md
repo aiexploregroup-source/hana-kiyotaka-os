@@ -335,7 +335,7 @@ Compile the installer on Windows:
 | 🤖 Android | Optimized release build | [HanaKiyotakaStudyOS-release.apk](https://github.com/aiexploregroup-source/hana-kiyotaka-os/raw/master/dist/HanaKiyotakaStudyOS-release.apk) |
 | 🤖 Android | Debug build | [HanaKiyotakaStudyOS-debug.apk](https://github.com/aiexploregroup-source/hana-kiyotaka-os/raw/master/dist/HanaKiyotakaStudyOS-debug.apk) |
 | 🌐 Browser | Live app | [aiexploregroup-source.github.io/hana-kiyotaka-os](https://aiexploregroup-source.github.io/hana-kiyotaka-os/) |
-| 📝 Notes | v1.0.0 release | [Release page](https://github.com/aiexploregroup-source/hana-kiyotaka-os/releases/tag/v1.0.0) |
+| 📝 Notes | v1.1 release notes | [Release page](https://github.com/aiexploregroup-source/hana-kiyotaka-os/releases/tag/v1.1) |
 
 ---
 
