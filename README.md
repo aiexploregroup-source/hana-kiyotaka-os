@@ -49,6 +49,14 @@ flutter build web --release
 Android builds require JDK 17 (set `JAVA_HOME` to a JDK 17 install) because the
 Gradle wrapper is 8.10.2 with AGP 8.7.0.
 
+## Live & releases
+
+- **Web app:** <https://aiexploregroup-source.github.io/hana-kiyotaka-os/>
+- **Android APK:** [HanaKiyotakaStudyOS-release.apk](https://github.com/aiexploregroup-source/hana-kiyotaka-os/releases/download/v1.0.0/HanaKiyotakaStudyOS-release.apk)
+- **Windows EXE:** [hana_kiyotaka_study_os.exe](https://github.com/aiexploregroup-source/hana-kiyotaka-os/releases/download/v1.0.0/hana_kiyotaka_study_os.exe)
+
+Full release notes: [v1.0.0](https://github.com/aiexploregroup-source/hana-kiyotaka-os/releases/tag/v1.0.0)
+
 ## Tests
 
 ```bash
