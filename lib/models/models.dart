@@ -237,6 +237,7 @@ class AppSettings {
   bool soundEnabled;
   String accent;
   String themeMode; // system | dark | light
+  String? profileImage; // base64-encoded photo, optional
 
   AppSettings({
     this.name = 'Friend',
@@ -250,6 +251,7 @@ class AppSettings {
     this.soundEnabled = true,
     this.accent = 'violet',
     this.themeMode = 'dark',
+    this.profileImage,
   });
 
   ThemeMode get mode => switch (themeMode) {
@@ -270,6 +272,8 @@ class AppSettings {
     bool? soundEnabled,
     String? accent,
     String? themeMode,
+    String? profileImage,
+    bool clearProfileImage = false,
   }) {
     return AppSettings(
       name: name ?? this.name,
@@ -283,6 +287,7 @@ class AppSettings {
       soundEnabled: soundEnabled ?? this.soundEnabled,
       accent: accent ?? this.accent,
       themeMode: themeMode ?? this.themeMode,
+      profileImage: clearProfileImage ? null : profileImage ?? this.profileImage,
     );
   }
 
@@ -298,6 +303,7 @@ class AppSettings {
         'soundEnabled': soundEnabled,
         'accent': accent,
         'themeMode': themeMode,
+        'profileImage': profileImage,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
@@ -313,6 +319,7 @@ class AppSettings {
       soundEnabled: json['soundEnabled'] as bool? ?? true,
       accent: (json['accent'] ?? 'violet').toString(),
       themeMode: (json['themeMode'] ?? 'dark').toString(),
+      profileImage: json['profileImage']?.toString(),
     );
   }
 }

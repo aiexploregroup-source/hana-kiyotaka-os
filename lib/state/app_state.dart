@@ -21,6 +21,11 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   AppSettings settings = AppSettings();
   List<StudyTask> tasks = [];
   List<StudySession> sessions = [];
+
+  /// Subjects the user has created. This is the only source for subject
+  /// suggestions — there are no built-in/preset subjects.
+  List<String> savedSubjects = [];
+
   bool onboarded = false;
   bool isDemo = false;
 
@@ -92,6 +97,14 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
           .map((s) => StudySession.fromJson(s.cast<String, dynamic>()))
           .where((s) => s.id.isNotEmpty)
           .toList();
+      // Older saves have no subject list, so derive one from existing data.
+      final storedSubjects = data['subjects'];
+      savedSubjects = storedSubjects is List
+          ? _cleanSubjects(storedSubjects.whereType<String>())
+          : _cleanSubjects([
+              ...tasks.map((t) => t.subject),
+              ...sessions.map((s) => s.subject),
+            ]);
       onboarded = data['onboarded'] as bool? ?? false;
       isDemo = data['isDemo'] as bool? ?? false;
       final timer = (data['timer'] as Map?)?.cast<String, dynamic>();
@@ -103,6 +116,18 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       sessions = [];
       onboarded = false;
     }
+  }
+
+  List<String> _cleanSubjects(Iterable<String> input) {
+    final seen = <String>{};
+    final result = <String>[];
+    for (final raw in input) {
+      final subject = raw.trim();
+      if (subject.isEmpty || subject.toLowerCase() == 'general') continue;
+      if (seen.add(subject.toLowerCase())) result.add(subject);
+    }
+    result.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    return result;
   }
 
   void _restoreTimer(Map<String, dynamic> data) {
@@ -136,6 +161,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         'settings': settings.toJson(),
         'tasks': tasks.map((t) => t.toJson()).toList(),
         'sessions': sessions.map((s) => s.toJson()).toList(),
+        'subjects': savedSubjects,
         'timer': {
           'mode': timerMode.id,
           'total': timerTotalSeconds,
@@ -274,14 +300,58 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   int get totalTaskCount => tasks.length;
   int get doneTaskCount => tasks.where((t) => t.isDone).length;
 
-  List<String> get subjects {
-    final set = <String>{
-      ...kPresetSubjects,
-      ...tasks.map((t) => t.subject),
-      ...sessions.map((s) => s.subject),
-    };
-    final list = set.where((s) => s.trim().isNotEmpty).toList()..sort();
-    return list;
+  /// Only subjects the user has typed are suggested. Nothing is preset.
+  List<String> get subjects => List.unmodifiable(savedSubjects);
+
+  void _rememberSubject(String name) {
+    final subject = name.trim();
+    if (subject.isEmpty || subject.toLowerCase() == 'general') return;
+    if (savedSubjects.any((s) => s.toLowerCase() == subject.toLowerCase())) return;
+    savedSubjects = _cleanSubjects([...savedSubjects, subject]);
+  }
+
+  void addSubject(String name) {
+    _rememberSubject(name);
+    _changed();
+  }
+
+  void renameSubject(String oldName, String newName) {
+    final replacement = newName.trim();
+    if (replacement.isEmpty || replacement == oldName) return;
+    if (replacement.toLowerCase() == 'general') return;
+    if (savedSubjects.any(
+        (s) => s != oldName && s.toLowerCase() == replacement.toLowerCase())) {
+      return;
+    }
+    final index = savedSubjects.indexOf(oldName);
+    if (index == -1) return;
+    savedSubjects[index] = replacement;
+    savedSubjects = _cleanSubjects(savedSubjects);
+    for (final task in tasks) {
+      if (task.subject == oldName) task.subject = replacement;
+    }
+    for (final session in sessions) {
+      if (session.subject == oldName) session.subject = replacement;
+    }
+    if (timerSubject == oldName) timerSubject = replacement;
+    _changed();
+  }
+
+  void deleteSubject(String name) {
+    if (!savedSubjects.remove(name)) return;
+    _changed();
+  }
+
+  Future<void> setProfileImage(Uint8List bytes) async {
+    settings.profileImage = base64Encode(bytes);
+    _changed();
+    await saveNow();
+  }
+
+  void clearProfileImage() {
+    if (settings.profileImage == null) return;
+    settings.profileImage = null;
+    _changed();
   }
 
   // ---------------------------------------------------------------------------
@@ -289,11 +359,13 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   // ---------------------------------------------------------------------------
 
   void addTask(StudyTask task) {
+    _rememberSubject(task.subject);
     tasks.insert(0, task);
     _changed();
   }
 
   void updateTask(StudyTask task) {
+    _rememberSubject(task.subject);
     final i = tasks.indexWhere((t) => t.id == task.id);
     if (i == -1) {
       tasks.insert(0, task);
@@ -514,6 +586,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   // ---------------------------------------------------------------------------
 
   void addSession(StudySession session) {
+    _rememberSubject(session.subject);
     sessions.add(session);
     sessions.sort((a, b) => a.startedAt.compareTo(b.startedAt));
     _changed();
@@ -762,6 +835,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   void setTimerSubject(String value) {
     timerSubject = value;
+    _rememberSubject(value);
     _changed();
   }
 
@@ -898,10 +972,15 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     if (includeDemo) {
       tasks = demoTasks(DateTime.now());
       sessions = demoSessions(DateTime.now());
+      savedSubjects = _cleanSubjects([
+        ...tasks.map((t) => t.subject),
+        ...sessions.map((s) => s.subject),
+      ]);
       isDemo = true;
     } else {
       tasks = [];
       sessions = [];
+      savedSubjects = [];
       isDemo = false;
     }
     _resetTimerState();
@@ -911,6 +990,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   void startFresh() {
     tasks = [];
     sessions = [];
+    savedSubjects = [];
     isDemo = false;
     _resetTimerState();
     _changed();
@@ -919,6 +999,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   void loadSampleData() {
     tasks = demoTasks(DateTime.now());
     sessions = demoSessions(DateTime.now());
+    savedSubjects = _cleanSubjects([
+      ...tasks.map((t) => t.subject),
+      ...sessions.map((s) => s.subject),
+    ]);
     isDemo = true;
     _resetTimerState();
     _changed();
@@ -963,6 +1047,12 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       }
       tasks = newTasks;
       sessions = newSessions;
+      savedSubjects = data['subjects'] is List
+          ? _cleanSubjects((data['subjects'] as List).whereType<String>())
+          : _cleanSubjects([
+              ...newTasks.map((t) => t.subject),
+              ...newSessions.map((s) => s.subject),
+            ]);
       isDemo = data['isDemo'] as bool? ?? false;
       onboarded = true;
       _resetTimerState();
@@ -977,6 +1067,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     _resetTimerState();
     tasks = [];
     sessions = [];
+    savedSubjects = [];
     settings = AppSettings();
     onboarded = false;
     isDemo = false;

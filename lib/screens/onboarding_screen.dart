@@ -109,23 +109,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           children: [
             const LogoBadge(size: 54),
             SizedBox(height: compact ? 20 : 44),
-            Text(
-              'Hana Kiyotaka',
-              style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                    fontSize: compact ? 30 : 40,
-                    fontFamily: 'InterDisplay',
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -1.6,
-                  ),
-            ),
-            Text(
-              'STUDY OS',
-              style: TextStyle(
-                fontSize: compact ? 13 : 16,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 5.2,
-                color: c.accent,
-              ),
+            BrandWordmark(
+              titleHeight: compact ? 42 : 54,
+              subtitleHeight: compact ? 17 : 21,
             ),
             const SizedBox(height: 20),
             Text(

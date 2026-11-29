@@ -183,6 +183,7 @@ class _RootShellState extends State<RootShell> {
                               onSelect: _go,
                               streak: state.streak,
                               name: state.settings.name,
+                              imageData: state.settings.profileImage,
                             ),
                           ),
                         )
@@ -190,6 +191,7 @@ class _RootShellState extends State<RootShell> {
                         _MobileHeader(
                           streak: state.streak,
                           name: state.settings.name,
+                          imageData: state.settings.profileImage,
                         ),
                       Expanded(
                         child: Center(
@@ -239,12 +241,14 @@ class _DesktopNav extends StatelessWidget {
   final ValueChanged<int> onSelect;
   final int streak;
   final String name;
+  final String? imageData;
 
   const _DesktopNav({
     required this.tab,
     required this.onSelect,
     required this.streak,
     required this.name,
+    this.imageData,
   });
 
   @override
@@ -257,17 +261,17 @@ class _DesktopNav extends StatelessWidget {
           margin: const EdgeInsets.fromLTRB(20, 16, 20, 4),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
-            gradient: c.isDark
-                ? LinearGradient(colors: [
-                    c.surface.withValues(alpha: 0.88),
-                    c.bg2.withValues(alpha: 0.78),
-                  ])
-                : LinearGradient(colors: [Colors.white.withValues(alpha: 0.92), Colors.white.withValues(alpha: 0.78)]),
+            gradient: const LinearGradient(
+              colors: [
+                Color(0xFF0B0B12),
+                Color(0xFF050507),
+              ],
+            ),
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: c.border),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: c.isDark ? 0.18 : 0.05),
+                color: Colors.black.withValues(alpha: 0.28),
                 blurRadius: 28,
                 offset: const Offset(0, 12),
               ),
@@ -286,21 +290,26 @@ class _DesktopNav extends StatelessWidget {
                     children: [
                       Text(
                         'Hana Kiyotaka',
-                        style: TextStyle(
-                          fontFamily: 'InterDisplay',
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
                           fontSize: 17,
                           fontWeight: FontWeight.w700,
                           letterSpacing: -0.7,
-                          color: c.text,
+                          color: Colors.white,
+                          decoration: TextDecoration.none,
+                          decorationColor: Colors.transparent,
                         ),
                       ),
                       if (!compact)
                         Text(
                           'STUDY OS · DISCIPLINE IN MOTION',
-                          style: TextStyle(
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
                             fontSize: 9.5,
                             letterSpacing: 0.4,
-                            color: c.faint,
+                            color: Color(0x85FFFFFF),
+                            decoration: TextDecoration.none,
+                            decorationColor: Colors.transparent,
                           ),
                         ),
                     ],
@@ -340,7 +349,7 @@ class _DesktopNav extends StatelessWidget {
                 onPressed: () => showTaskEditor(context),
               ),
               const SizedBox(width: 2),
-              _SettingsAvatar(name: name),
+              _SettingsAvatar(name: name, imageData: imageData),
             ],
           ),
         );
@@ -367,8 +376,6 @@ class _DesktopNavItem extends StatefulWidget {
 }
 
 class _DesktopNavItemState extends State<_DesktopNavItem> {
-  bool _hover = false;
-
   @override
   Widget build(BuildContext context) {
     final c = context.hana;
@@ -377,11 +384,9 @@ class _DesktopNavItemState extends State<_DesktopNavItem> {
       duration: const Duration(milliseconds: 200),
       padding: EdgeInsets.symmetric(horizontal: widget.compact ? 11 : 14, vertical: 9),
       decoration: BoxDecoration(
-        color: selected
-            ? c.accent.withValues(alpha: 0.14)
-            : (_hover ? c.surfaceAlt.withValues(alpha: 0.6) : Colors.transparent),
+        color: selected ? c.accent.withValues(alpha: 0.18) : Colors.transparent,
         borderRadius: BorderRadius.circular(11),
-        border: selected ? Border.all(color: c.accent.withValues(alpha: 0.22)) : null,
+        border: selected ? Border.all(color: c.accent.withValues(alpha: 0.32)) : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -389,28 +394,30 @@ class _DesktopNavItemState extends State<_DesktopNavItem> {
           Icon(
             selected ? widget.destination.activeIcon : widget.destination.icon,
             size: 17,
-            color: selected ? c.accent : c.muted,
+            color: selected ? c.accent : const Color(0xB8FFFFFF),
           ),
           if (!widget.compact) ...[
             const SizedBox(width: 7),
             Text(
               widget.destination.label,
               style: TextStyle(
+                fontFamily: 'Inter',
                 fontSize: 12.5,
                 fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                color: selected ? c.text : c.muted,
+                color: selected ? Colors.white : const Color(0xB8FFFFFF),
+                decoration: TextDecoration.none,
+                decorationColor: Colors.transparent,
               ),
             ),
           ],
         ],
       ),
     );
-    return Tooltip(
-      message: widget.compact ? widget.destination.label : '',
+    return Semantics(
+      button: true,
+      label: widget.destination.label,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hover = true),
-        onExit: (_) => setState(() => _hover = false),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
@@ -427,8 +434,9 @@ class _DesktopNavItemState extends State<_DesktopNavItem> {
 class _MobileHeader extends StatelessWidget {
   final int streak;
   final String name;
+  final String? imageData;
 
-  const _MobileHeader({required this.streak, required this.name});
+  const _MobileHeader({required this.streak, required this.name, this.imageData});
 
   @override
   Widget build(BuildContext context) {
@@ -452,7 +460,7 @@ class _MobileHeader extends StatelessWidget {
           const Spacer(),
           _StreakChip(streak: streak),
           const _MiniTimerChip(compact: true),
-          _SettingsAvatar(name: name),
+          _SettingsAvatar(name: name, imageData: imageData),
         ],
       ),
     );
@@ -555,12 +563,12 @@ class _MiniTimerChip extends StatelessWidget {
 
 class _SettingsAvatar extends StatelessWidget {
   final String name;
-  const _SettingsAvatar({required this.name});
+  final String? imageData;
+
+  const _SettingsAvatar({required this.name, this.imageData});
 
   @override
   Widget build(BuildContext context) {
-    final c = context.hana;
-    final initial = name.trim().isEmpty ? 'C' : name.trim().characters.first.toUpperCase();
     return Padding(
       padding: const EdgeInsets.only(left: 4),
       child: Tooltip(
@@ -572,31 +580,7 @@ class _SettingsAvatar extends StatelessWidget {
               MaterialPageRoute(builder: (_) => const SettingsScreen()),
             ),
             borderRadius: BorderRadius.circular(20),
-            child: Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: c.accentGradient,
-                boxShadow: [
-                  BoxShadow(
-                    color: c.accent.withValues(alpha: 0.25),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Center(
-                child: Text(
-                  initial,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
+            child: ProfileAvatar(name: name, imageData: imageData),
           ),
         ),
       ),

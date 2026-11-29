@@ -1,6 +1,9 @@
+import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../models/models.dart';
 import '../theme/hana_theme.dart';
@@ -98,80 +101,159 @@ class _GrainPainter extends CustomPainter {
   bool shouldRepaint(covariant _GrainPainter oldDelegate) => oldDelegate.color != color;
 }
 
-class HanaMark extends StatelessWidget {
-  final double size;
-  const HanaMark({super.key, this.size = 28});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.hana;
-    return CustomPaint(
-      size: Size.square(size),
-      painter: _MarkPainter(
-        colors: [c.accent, c.accent2, c.accent3],
-        strokeWidth: size * 0.14,
-      ),
-    );
-  }
-}
-
+/// The complete Hana Kiyotaka Study OS logo supplied as artwork.
 class LogoBadge extends StatelessWidget {
   final double size;
+
   const LogoBadge({super.key, this.size = 40});
 
   @override
   Widget build(BuildContext context) {
-    final c = context.hana;
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.32),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            c.accent.withValues(alpha: 0.22),
-            c.accent2.withValues(alpha: 0.10),
-          ],
-        ),
-        border: Border.all(color: c.accent.withValues(alpha: 0.25)),
+    return Semantics(
+      label: 'Hana Kiyotaka Study OS',
+      child: Image.asset(
+        'assets/icons/logo.png',
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.high,
       ),
-      child: Center(child: HanaMark(size: size * 0.58)),
     );
   }
 }
 
-class _MarkPainter extends CustomPainter {
-  final List<Color> colors;
-  final double strokeWidth;
-  _MarkPainter({required this.colors, required this.strokeWidth});
+/// SVG wordmark ("Hana Kiyotaka" + "STUDY OS"), tinted to the current theme.
+class BrandWordmark extends StatelessWidget {
+  final double titleHeight;
+  final double subtitleHeight;
+  final Color? subtitleColor;
+
+  const BrandWordmark({
+    super.key,
+    this.titleHeight = 44,
+    this.subtitleHeight = 18,
+    this.subtitleColor,
+  });
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round
-      ..shader = SweepGradient(
-        colors: [colors[0], colors[1], colors[2], colors[0]],
-        transform: const GradientRotation(math.pi / 2),
-      ).createShader(rect);
-    final inset = strokeWidth / 2 + size.width * 0.06;
-    final arcRect = rect.deflate(inset);
-    canvas.drawArc(
-      arcRect,
-      math.pi * 0.19,
-      math.pi * 1.62,
-      false,
-      paint,
+  Widget build(BuildContext context) {
+    final c = context.hana;
+    return Semantics(
+      label: 'Hana Kiyotaka Study OS',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SvgPicture.asset(
+            'assets/icons/wordmark.svg',
+            height: titleHeight,
+            colorFilter: ColorFilter.mode(c.text, BlendMode.srcIn),
+          ),
+          SizedBox(height: subtitleHeight * 0.22),
+          SvgPicture.asset(
+            'assets/icons/wordmark-sub.svg',
+            height: subtitleHeight,
+            colorFilter: ColorFilter.mode(subtitleColor ?? c.accent, BlendMode.srcIn),
+          ),
+        ],
+      ),
     );
   }
+}
+
+/// Icon + wordmark lockup for bigger brand moments (e.g. settings footer).
+class LogoWordmark extends StatelessWidget {
+  final double iconSize;
+  final double titleHeight;
+  final double subtitleHeight;
+  final double gap;
+
+  const LogoWordmark({
+    super.key,
+    this.iconSize = 40,
+    this.titleHeight = 30,
+    this.subtitleHeight = 13,
+    this.gap = 12,
+  });
 
   @override
-  bool shouldRepaint(covariant _MarkPainter oldDelegate) =>
-      oldDelegate.colors != colors || oldDelegate.strokeWidth != strokeWidth;
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        LogoBadge(size: iconSize),
+        SizedBox(width: gap),
+        BrandWordmark(
+          titleHeight: titleHeight,
+          subtitleHeight: subtitleHeight,
+        ),
+      ],
+    );
+  }
+}
+
+/// Header avatar. Shows the user's uploaded photo when they have one;
+/// otherwise falls back to the first letter of their name.
+class ProfileAvatar extends StatelessWidget {
+  final String name;
+  final String? imageData;
+  final double size;
+
+  const ProfileAvatar({
+    super.key,
+    required this.name,
+    this.imageData,
+    this.size = 34,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.hana;
+    Uint8List? bytes;
+    if (imageData != null && imageData!.isNotEmpty) {
+      try {
+        bytes = base64Decode(imageData!);
+      } catch (_) {
+        bytes = null;
+      }
+    }
+    final initial = name.trim().isEmpty ? 'C' : name.trim().characters.first.toUpperCase();
+    Widget fallback = Center(
+      child: Text(
+        initial,
+        style: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+        ),
+      ),
+    );
+    return Container(
+      width: size,
+      height: size,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: c.accentGradient,
+        boxShadow: [
+          BoxShadow(
+            color: c.accent.withValues(alpha: 0.25),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: bytes == null
+          ? fallback
+          : Image.memory(
+              bytes,
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => fallback,
+            ),
+    );
+  }
 }
 
 class GlassCard extends StatefulWidget {
@@ -1217,8 +1299,8 @@ class SubjectChipPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.hana;
-    final shown = subjects.take(7).toList();
-    if (!shown.contains(value)) shown.add(value);
+    final shown = subjects.where((s) => s.trim().isNotEmpty).take(7).toList();
+    if (value.trim().isNotEmpty && !shown.contains(value)) shown.add(value);
     return Wrap(
       spacing: 7,
       runSpacing: 7,

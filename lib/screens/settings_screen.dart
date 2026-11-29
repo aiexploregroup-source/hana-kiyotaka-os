@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../state/app_state.dart';
@@ -17,6 +18,7 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   final _nameController = TextEditingController();
+  final _subjectController = TextEditingController();
   final _importController = TextEditingController();
 
   @override
@@ -28,6 +30,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void dispose() {
     _nameController.dispose();
+    _subjectController.dispose();
     _importController.dispose();
     super.dispose();
   }
@@ -104,6 +107,74 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  Future<void> _pickPhoto(BuildContext context) async {
+    final image = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 82,
+      maxWidth: 512,
+      maxHeight: 512,
+    );
+    if (image == null || !context.mounted) return;
+    final bytes = await image.readAsBytes();
+    if (!context.mounted) return;
+    await context.read<AppState>().setProfileImage(bytes);
+    if (context.mounted) showToast(context, 'Profile photo updated');
+  }
+
+  void _addSubject(BuildContext context) {
+    final name = _subjectController.text.trim();
+    if (name.isEmpty) return;
+    context.read<AppState>().addSubject(name);
+    _subjectController.clear();
+    showToast(context, 'Subject saved: $name');
+  }
+
+  Future<void> _renameSubject(BuildContext context, String oldName) async {
+    final controller = TextEditingController(text: oldName);
+    final newName = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        final c = dialogContext.hana;
+        return AlertDialog(
+          backgroundColor: c.surfaceHi,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text('Rename subject', style: TextStyle(fontSize: 16, color: c.text)),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            style: const TextStyle(fontSize: 13),
+            decoration: hanaInput(dialogContext, hint: 'Subject name'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      },
+    );
+    controller.dispose();
+    if (newName != null && newName.isNotEmpty && context.mounted) {
+      context.read<AppState>().renameSubject(oldName, newName);
+    }
+  }
+
+  Future<void> _deleteSubject(BuildContext context, String name) async {
+    final ok = await showConfirm(
+      context,
+      title: 'Delete "$name"?',
+      message: 'It will no longer be suggested for targets or sessions. Existing study history is kept.',
+      confirmLabel: 'Delete',
+      destructive: true,
+    );
+    if (ok && context.mounted) context.read<AppState>().deleteSubject(name);
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
@@ -172,6 +243,58 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 children: [
                                   const _CardTitle(icon: Icons.person_outline_rounded, title: 'Identity'),
                                   const SizedBox(height: 16),
+                                  Row(
+                                    children: [
+                                      ProfileAvatar(
+                                        name: s.name,
+                                        imageData: s.profileImage,
+                                        size: 52,
+                                      ),
+                                      const SizedBox(width: 14),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'Profile photo',
+                                              style: TextStyle(
+                                                fontSize: 12.5,
+                                                fontWeight: FontWeight.w600,
+                                                color: c.text,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              'Optional — upload a photo or keep the name initial.',
+                                              style: TextStyle(fontSize: 11, color: c.muted),
+                                            ),
+                                            const SizedBox(height: 9),
+                                            Wrap(
+                                              spacing: 8,
+                                              runSpacing: 8,
+                                              children: [
+                                                GhostButton(
+                                                  label: 'Upload photo',
+                                                  icon: Icons.photo_camera_outlined,
+                                                  onPressed: () => _pickPhoto(context),
+                                                ),
+                                                if (s.profileImage != null)
+                                                  GhostButton(
+                                                    label: 'Remove photo',
+                                                    icon: Icons.close_rounded,
+                                                    onPressed: () {
+                                                      state.clearProfileImage();
+                                                      showToast(context, 'Profile photo removed');
+                                                    },
+                                                  ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 20),
                                   TextField(
                                     controller: _nameController,
                                     onChanged: state.setName,
@@ -201,6 +324,86 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     onChanged: state.setDailyGoal,
                                     activeColor: c.accent,
                                   ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            GlassCard(
+                              padding: const EdgeInsets.all(22),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  const _CardTitle(icon: Icons.menu_book_rounded, title: 'Subjects'),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    'Add your own subjects. No presets — saved subjects appear when you create a target or log a session.',
+                                    style: TextStyle(fontSize: 12, height: 1.5, color: c.muted),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: TextField(
+                                          controller: _subjectController,
+                                          style: const TextStyle(fontSize: 13),
+                                          decoration: hanaInput(
+                                            context,
+                                            hint: 'New subject name',
+                                            icon: Icons.add_rounded,
+                                          ),
+                                          onSubmitted: (_) => _addSubject(context),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      IconAction(
+                                        icon: Icons.add_rounded,
+                                        tooltip: 'Add subject',
+                                        filled: true,
+                                        onPressed: () => _addSubject(context),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 10),
+                                  if (state.subjects.isEmpty)
+                                    Text(
+                                      'No subjects yet — type one above.',
+                                      style: TextStyle(fontSize: 11.5, color: c.faint),
+                                    )
+                                  else
+                                    Column(
+                                      children: state.subjects.map((subject) {
+                                        return ListTile(
+                                          contentPadding: EdgeInsets.zero,
+                                          leading: CircleAvatar(
+                                            radius: 16,
+                                            backgroundColor: c.accent.withValues(alpha: 0.14),
+                                            child: Text(
+                                              subject.substring(0, 1).toUpperCase(),
+                                              style: TextStyle(fontSize: 12, color: c.accent),
+                                            ),
+                                          ),
+                                          title: Text(
+                                            subject,
+                                            style: TextStyle(fontSize: 13, color: c.text),
+                                          ),
+                                          trailing: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              IconButton(
+                                                tooltip: 'Rename',
+                                                icon: Icon(Icons.edit_outlined, size: 17, color: c.muted),
+                                                onPressed: () => _renameSubject(context, subject),
+                                              ),
+                                              IconButton(
+                                                tooltip: 'Delete',
+                                                icon: Icon(Icons.delete_outline_rounded, size: 17, color: c.rose),
+                                                onPressed: () => _deleteSubject(context, subject),
+                                              ),
+                                            ],
+                                          ),
+                                        );
+                                      }).toList(),
+                                    ),
                                 ],
                               ),
                             ),
@@ -393,16 +596,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             Center(
                               child: Column(
                                 children: [
-                                  const LogoBadge(size: 40),
-                                  const SizedBox(height: 10),
-                                  Text(
-                                    'Hana Kiyotaka Study OS',
-                                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 14),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    'Discipline in motion · v1.0.0',
-                                    style: TextStyle(fontSize: 10.5, color: c.faint),
+                                  const LogoWordmark(
+                                    iconSize: 40,
+                                    titleHeight: 26,
+                                    subtitleHeight: 11,
+                                    gap: 10,
                                   ),
                                 ],
                               ),

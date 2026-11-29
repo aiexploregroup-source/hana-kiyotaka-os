@@ -7,6 +7,7 @@ import 'screens/onboarding_screen.dart';
 import 'screens/root_shell.dart';
 import 'state/app_state.dart';
 import 'theme/hana_theme.dart';
+import 'widgets/window_frame.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,13 +18,20 @@ Future<void> main() async {
   if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
     try {
       await windowManager.ensureInitialized();
-      const options = WindowOptions(
-        size: Size(1320, 840),
-        minimumSize: Size(920, 620),
+      final view = WidgetsBinding.instance.platformDispatcher.views.first;
+      final screen = view.physicalSize / view.devicePixelRatio;
+      final windowSize = Size(
+        (screen.width - 80).clamp(920.0, 1320.0).toDouble(),
+        (screen.height - 80).clamp(620.0, 840.0).toDouble(),
+      );
+      final options = WindowOptions(
+        size: windowSize,
+        minimumSize: const Size(920, 620),
         center: true,
         backgroundColor: Color(0xFF07070B),
         skipTaskbar: false,
-        titleBarStyle: TitleBarStyle.normal,
+        titleBarStyle: TitleBarStyle.hidden,
+        windowButtonVisibility: false,
       );
       await windowManager.waitUntilReadyToShow(options, () async {
         await windowManager.setTitle('Hana Kiyotaka Study OS');
@@ -64,7 +72,7 @@ class HanaApp extends StatelessWidget {
             final media = MediaQuery.of(context);
             return MediaQuery(
               data: media.copyWith(textScaler: TextScaler.noScaling),
-              child: child ?? const SizedBox.shrink(),
+              child: DesktopWindowFrame(child: child ?? const SizedBox.shrink()),
             );
           },
         );

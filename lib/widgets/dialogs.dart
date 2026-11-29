@@ -336,7 +336,7 @@ class _TaskEditorState extends State<_TaskEditor> {
     super.initState();
     final task = widget.task;
     _title = TextEditingController(text: task?.title ?? '');
-    _subject = TextEditingController(text: task?.subject ?? 'General');
+    _subject = TextEditingController(text: task?.subject ?? '');
     _note = TextEditingController(text: task?.note ?? '');
     _scope = task?.scope ?? widget.initialScope ?? TaskScope.daily;
     _priority = task?.priority ?? TaskPriority.medium;
@@ -574,13 +574,15 @@ class _TaskEditorState extends State<_TaskEditor> {
             style: const TextStyle(fontSize: 13),
             decoration: hanaInput(
               context,
-              hint: 'Mathematics, History, …',
+              hint: 'Type a subject, e.g. Mathematics',
               icon: Icons.menu_book_rounded,
             ),
           ),
           const SizedBox(height: 9),
+          Text('Your subjects', style: TextStyle(fontSize: 11, color: c.muted)),
+          const SizedBox(height: 7),
           SubjectChipPicker(
-            value: _subject.text.trim().isEmpty ? 'General' : _subject.text.trim(),
+            value: _subject.text.trim(),
             subjects: context.read<AppState>().subjects,
             onChanged: (s) {
               _subject.text = s;
@@ -692,7 +694,7 @@ class _SessionLogger extends StatefulWidget {
 
 class _SessionLoggerState extends State<_SessionLogger> {
   late final TextEditingController _topic;
-  late String _subject;
+  late final TextEditingController _subject;
   late DateTime _date;
   int _minutes = 45;
 
@@ -700,13 +702,14 @@ class _SessionLoggerState extends State<_SessionLogger> {
   void initState() {
     super.initState();
     _topic = TextEditingController();
-    _subject = 'General';
+    _subject = TextEditingController();
     _date = widget.initialDate ?? dateOnly(DateTime.now());
   }
 
   @override
   void dispose() {
     _topic.dispose();
+    _subject.dispose();
     super.dispose();
   }
 
@@ -724,7 +727,7 @@ class _SessionLoggerState extends State<_SessionLogger> {
     final state = context.read<AppState>();
     state.logManualSession(
       topic: _topic.text,
-      subject: _subject,
+      subject: _subject.text.trim().isEmpty ? 'General' : _subject.text.trim(),
       minutes: _minutes,
       date: _date,
     );
@@ -768,10 +771,23 @@ class _SessionLoggerState extends State<_SessionLogger> {
           const SizedBox(height: 18),
           _FieldLabel('Subject'),
           const SizedBox(height: 8),
+          TextField(
+            controller: _subject,
+            style: const TextStyle(fontSize: 13),
+            decoration: hanaInput(
+              context,
+              hint: 'Type a subject, e.g. Biology',
+              icon: Icons.menu_book_rounded,
+            ),
+          ),
+          const SizedBox(height: 9),
           SubjectChipPicker(
-            value: _subject,
+            value: _subject.text.trim(),
             subjects: context.read<AppState>().subjects,
-            onChanged: (s) => setState(() => _subject = s),
+            onChanged: (s) {
+              _subject.text = s;
+              setState(() {});
+            },
           ),
           const SizedBox(height: 18),
           Row(
